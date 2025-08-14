@@ -1,0 +1,40 @@
+version: "3.9"
+
+networks:
+  devnet:
+    driver: bridge
+
+services:
+  db:
+    image: postgres:16
+    container_name: postgres_dev
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - devnet
+
+  app:
+    build:
+      context: .
+      dockerfile: dockerfile.dev
+    volumes:
+      - ./src:/app/src
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      NODE_ENV: development
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+    networks:
+      - devnet
+
+volumes:
+  postgres_data:
