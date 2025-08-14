@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Cron } from '@nestjs/schedule';
 import { BalanceSnapshot } from './balance-snapshot.entity';
 import { User } from '../users/user.entity';
 
@@ -13,6 +14,7 @@ export class BalanceSnapshotsService {
     private usersRepository: Repository<User>,
   ) {}
 
+  @Cron('0 0 * * *')
   async recordDailyBalances(): Promise<void> {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);

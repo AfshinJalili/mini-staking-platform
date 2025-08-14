@@ -1,5 +1,6 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AdminsService } from './admins/admins.service';
 import { AdminsModule } from './admins/admins.module';
 import { UsersModule } from './users/users.module';
@@ -12,6 +13,7 @@ import { SettingsModule } from './settings/settings.module';
 @Module({
   imports: [
     AppConfigModule,
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       inject: [AppConfigService],
       useFactory: (configService: AppConfigService) => ({
