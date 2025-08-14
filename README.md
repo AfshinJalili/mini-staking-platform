@@ -29,9 +29,15 @@ NODE_ENV=development
 
 ## Start Instructions
 
+### Local Development
 ```bash
 pnpm install
 pnpm run start:dev
+```
+
+### Docker Development
+```bash
+docker compose -f docker-compose.dev.yml --env-file .env.dev up --build
 ```
 
 ## API Endpoints
