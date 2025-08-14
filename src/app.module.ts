@@ -9,6 +9,7 @@ import { AppConfigModule } from './config/config.module';
 import { AppConfigService } from './config/config.service';
 import { TransactionsModule } from './transactions/transactions.module';
 import { SettingsModule } from './settings/settings.module';
+import { BalanceSnapshotsModule } from './balance-snapshots/balance-snapshots.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SettingsModule } from './settings/settings.module';
     AuthModule,
     TransactionsModule,
     SettingsModule,
+    BalanceSnapshotsModule,
   ],
   controllers: [],
   providers: [],
