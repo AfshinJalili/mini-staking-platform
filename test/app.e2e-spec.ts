@@ -104,4 +104,21 @@ describe('Transactions (e2e)', () => {
     expect(Array.isArray(response.body)).toBe(true);
     expect(response.body.length).toBeGreaterThan(0);
   });
+
+  it('should record daily balance snapshots', async () => {
+    const balanceSnapshotsService = app.get('BalanceSnapshotsService');
+    
+    await balanceSnapshotsService.recordDailyBalances();
+
+    const response = await request(app.getHttpServer())
+      .get('/api/balance-snapshots')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(Array.isArray(response.body)).toBe(true);
+    expect(response.body.length).toBeGreaterThan(0);
+    expect(response.body[0]).toHaveProperty('balanceCents');
+    expect(response.body[0]).toHaveProperty('snapshotDate');
+    expect(response.body[0]).toHaveProperty('user');
+  });
 });
