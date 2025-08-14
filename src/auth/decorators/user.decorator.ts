@@ -3,7 +3,7 @@ import { JwtUser } from '../interfaces/jwt-user.interface';
 
 export const User = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): JwtUser => {
-    const request = ctx.switchToHttp().getRequest();
-    return request.user as JwtUser;
+    const request = ctx.switchToHttp().getRequest<{ user: JwtUser }>();
+    return request.user;
   },
 );

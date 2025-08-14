@@ -1,5 +1,10 @@
-import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { JwtUser } from './interfaces/jwt-user.interface';
 
 @Injectable()
 export class AdminJwtAuthGuard extends AuthGuard('jwt') {
@@ -9,7 +14,7 @@ export class AdminJwtAuthGuard extends AuthGuard('jwt') {
       return false;
     }
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<{ user: JwtUser }>();
     if (request.user.type !== 'admin') {
       throw new UnauthorizedException();
     }
