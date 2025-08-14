@@ -15,17 +15,19 @@ describe('Transactions (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: false,
-      transform: true,
-    }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: false,
+        transform: true,
+      }),
+    );
     app.setGlobalPrefix('api');
     await app.init();
 
     const testEmail = `testuser${Date.now()}@test.com`;
-    
-    const userResponse = await request(app.getHttpServer())
+
+    await request(app.getHttpServer())
       .post('/api/auth/user/register')
       .send({ email: testEmail, password: 'password123' });
 

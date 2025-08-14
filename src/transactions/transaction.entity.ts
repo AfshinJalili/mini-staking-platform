@@ -33,7 +33,11 @@ export class Transaction {
   @Column()
   amountCents: number;
 
-  @Column({ type: 'enum', enum: TransactionStatus, default: TransactionStatus.PENDING })
+  @Column({
+    type: 'enum',
+    enum: TransactionStatus,
+    default: TransactionStatus.PENDING,
+  })
   status: TransactionStatus;
 
   @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true })

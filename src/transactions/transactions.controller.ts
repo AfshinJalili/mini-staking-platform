@@ -14,7 +14,10 @@ export class TransactionsController {
 
   @Post()
   @UseGuards(UserJwtAuthGuard)
-  async createTransaction(@User() user: JwtUser, @Body() createTransactionDto: CreateTransactionDto) {
+  async createTransaction(
+    @User() user: JwtUser,
+    @Body() createTransactionDto: CreateTransactionDto,
+  ) {
     return this.transactionsService.createTransaction(
       user.sub,
       createTransactionDto.type,
@@ -36,8 +39,12 @@ export class TransactionsController {
 
   @Post('approve')
   @UseGuards(AdminJwtAuthGuard)
-  async approveTransaction(@Body() approveTransactionDto: ApproveTransactionDto) {
-    return this.transactionsService.approveTransaction(approveTransactionDto.id);
+  async approveTransaction(
+    @Body() approveTransactionDto: ApproveTransactionDto,
+  ) {
+    return this.transactionsService.approveTransaction(
+      approveTransactionDto.id,
+    );
   }
 
   @Post('reject')
