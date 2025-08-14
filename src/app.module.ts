@@ -23,12 +23,12 @@ import { AuthModule } from './auth/auth.module';
   providers: [],
 })
 export class AppModule implements OnModuleInit {
-  constructor(private adminsService: AdminsService) { }
+  constructor(private adminsService: AdminsService) {}
 
   async onModuleInit() {
     await this.adminsService.ensureSeedAdmin(
-      process.env.ADMIN_EMAIL,
-      process.env.ADMIN_PASSWORD,
+      process.env.ADMIN_EMAIL!,
+      process.env.ADMIN_PASSWORD!,
     );
   }
 }

@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -6,6 +6,8 @@ import { UserJwtAuthGuard } from './user-jwt-auth.guard';
 import { AdminJwtAuthGuard } from './admin-jwt-auth.guard';
 import { UsersService } from '../users/users.service';
 import { AdminsService } from '../admins/admins.service';
+import { User } from './decorators/user.decorator';
+import { JwtUser } from './interfaces/jwt-user.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -17,7 +19,10 @@ export class AuthController {
 
   @Post('user/register')
   async registerUser(@Body() registerDto: RegisterDto) {
-    const user = await this.authService.registerUser(registerDto.email, registerDto.password);
+    const user = await this.authService.registerUser(
+      registerDto.email,
+      registerDto.password,
+    );
     return { id: user.id, email: user.email };
   }
 
@@ -33,15 +38,21 @@ export class AuthController {
 
   @Get('user/me')
   @UseGuards(UserJwtAuthGuard)
-  async getUserMe(@Request() req) {
-    const user = await this.usersService.findByEmail(req.user.email);
+  async getUserMe(@User() jwtUser: JwtUser) {
+    const user = await this.usersService.findByEmail(jwtUser.email);
+    if (!user) {
+      throw new Error('User not found');
+    }
     return { id: user.id, email: user.email, balanceCents: user.balanceCents };
   }
 
   @Get('admin/me')
   @UseGuards(AdminJwtAuthGuard)
-  async getAdminMe(@Request() req) {
-    const admin = await this.adminsService.findByEmail(req.user.email);
+  async getAdminMe(@User() jwtUser: JwtUser) {
+    const admin = await this.adminsService.findByEmail(jwtUser.email);
+    if (!admin) {
+      throw new Error('Admin not found');
+    }
     return { id: admin.id, email: admin.email };
   }
 }
