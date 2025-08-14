@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as bcrypt from 'bcrypt';
 import { Admin } from './admin.entity';
 
 @Injectable()
@@ -20,5 +21,13 @@ export class AdminsService {
       password: passwordHash,
     });
     return this.adminsRepository.save(admin);
+  }
+
+  async ensureSeedAdmin(email: string, password: string): Promise<void> {
+    const existingAdmin = await this.findByEmail(email);
+    if (!existingAdmin) {
+      const passwordHash = await bcrypt.hash(password, 10);
+      await this.create(email, passwordHash);
+    }
   }
 }
