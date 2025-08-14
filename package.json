@@ -17,7 +17,18 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "docker:dev": "docker compose -f docker-compose.dev.yml up --build",
+    "docker:dev:detached": "docker compose -f docker-compose.dev.yml up -d --build",
+    "docker:down": "docker compose -f docker-compose.dev.yml down",
+    "docker:restart": "docker compose -f docker-compose.dev.yml restart app",
+    "docker:logs": "docker compose -f docker-compose.dev.yml logs app --tail 20",
+    "docker:test:setup": "docker compose -f docker-compose.dev.yml up -d --build && node scripts/wait-for-db.js",
+    "docker:test:e2e": "npm run docker:test:setup && DATABASE_URL=postgresql://devuser:devpass@localhost:5432/devdb JWT_SECRET=this-is-a-very-secure-development-jwt-secret-key-32-chars ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=admin123456 npm run test:e2e",
+    "docker:test:teardown": "docker compose -f docker-compose.dev.yml down",
+    "dev:setup": "npm run docker:dev:detached",
+    "dev:test": "npm run docker:test:e2e",
+    "dev:clean": "npm run docker:down"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
