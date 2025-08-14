@@ -4,6 +4,7 @@ import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { BalanceSnapshotsService } from './../src/balance-snapshots/balance-snapshots.service';
+import { StakingRoundsService } from './../src/staking-rounds/staking-rounds.service';
 
 describe('Transactions (e2e)', () => {
   let app: INestApplication<App>;
@@ -121,5 +122,40 @@ describe('Transactions (e2e)', () => {
     expect(response.body[0]).toHaveProperty('balanceCents');
     expect(response.body[0]).toHaveProperty('snapshotDate');
     expect(response.body[0]).toHaveProperty('user');
+  });
+
+  it('should process staking round profits', async () => {
+    const stakingRoundsService = app.get(StakingRoundsService);
+    const balanceSnapshotsService = app.get(BalanceSnapshotsService);
+
+    await balanceSnapshotsService.recordDailyBalances();
+    await stakingRoundsService.ensureCurrentRound();
+
+    const roundsResponse = await request(app.getHttpServer())
+      .get('/api/staking-rounds')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(Array.isArray(roundsResponse.body)).toBe(true);
+    expect(roundsResponse.body.length).toBeGreaterThan(0);
+
+    const round = roundsResponse.body.find(r => r.status === 'open');
+    if (round) {
+      round.status = 'closed';
+      await stakingRoundsService.closeLastMonthRound();
+
+      await request(app.getHttpServer())
+        .post(`/api/staking-rounds/${round.id}/profit-rate`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ profitRate: 2.5 })
+        .expect(201);
+
+      const profitsResponse = await request(app.getHttpServer())
+        .get(`/api/staking-rounds/${round.id}/profits`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(Array.isArray(profitsResponse.body)).toBe(true);
+    }
   });
 });
