@@ -1,25 +1,103 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 
-describe('AppController (e2e)', () => {
+describe('Transactions (e2e)', () => {
   let app: INestApplication<App>;
+  let userToken: string;
+  let adminToken: string;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: false,
+      transform: true,
+    }));
+    app.setGlobalPrefix('api');
     await app.init();
+
+    const userResponse = await request(app.getHttpServer())
+      .post('/api/auth/user/register')
+      .send({ email: 'testuser@test.com', password: 'password123' });
+
+    const userLoginResponse = await request(app.getHttpServer())
+      .post('/api/auth/user/login')
+      .send({ email: 'testuser@test.com', password: 'password123' });
+
+    userToken = userLoginResponse.body.access_token;
+
+    const adminLoginResponse = await request(app.getHttpServer())
+      .post('/api/auth/admin/login')
+      .send({ email: 'admin@example.com', password: 'admin123456' });
+
+    adminToken = adminLoginResponse.body.access_token;
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('should create a transaction', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/transactions')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ type: 'deposit', amountCents: 1000 })
+      .expect(201);
+
+    expect(response.body.type).toBe('deposit');
+    expect(response.body.amountCents).toBe(1000);
+    expect(response.body.status).toBe('pending');
+  });
+
+  it('should approve transaction with tax and verify balance change', async () => {
+    await request(app.getHttpServer())
+      .post('/api/settings/tax-rate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ taxRate: 5 })
+      .expect(201);
+
+    const createResponse = await request(app.getHttpServer())
+      .post('/api/transactions')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ type: 'deposit', amountCents: 1000 })
+      .expect(201);
+
+    const transactionId = createResponse.body.id;
+
+    await request(app.getHttpServer())
+      .post('/api/transactions/approve')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ id: transactionId })
+      .expect(201);
+
+    const userProfile = await request(app.getHttpServer())
+      .get('/api/auth/user/me')
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200);
+
+    expect(userProfile.body.balanceCents).toBeGreaterThan(0);
+  });
+
+  it('should get pending transactions for admin', async () => {
+    await request(app.getHttpServer())
+      .post('/api/transactions')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ type: 'withdrawal', amountCents: 500 })
+      .expect(201);
+
+    const response = await request(app.getHttpServer())
+      .get('/api/transactions/pending')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(Array.isArray(response.body)).toBe(true);
+    expect(response.body.length).toBeGreaterThan(0);
   });
 });
