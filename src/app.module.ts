@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminsService } from './admins/admins.service';
 import { AdminsModule } from './admins/admins.module';
+import { UsersModule } from './users/users.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -13,13 +15,15 @@ import { AdminsModule } from './admins/admins.module';
       autoLoadEntities: true,
       synchronize: true,
     }),
+    UsersModule,
     AdminsModule,
+    AuthModule,
   ],
   controllers: [],
   providers: [],
 })
 export class AppModule implements OnModuleInit {
-  constructor(private adminsService: AdminsService) {}
+  constructor(private adminsService: AdminsService) { }
 
   async onModuleInit() {
     await this.adminsService.ensureSeedAdmin(
