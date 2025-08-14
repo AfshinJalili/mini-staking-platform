@@ -10,6 +10,7 @@ import { AppConfigService } from './config/config.service';
 import { TransactionsModule } from './transactions/transactions.module';
 import { SettingsModule } from './settings/settings.module';
 import { BalanceSnapshotsModule } from './balance-snapshots/balance-snapshots.module';
+import { StakingRoundsModule } from './staking-rounds/staking-rounds.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { BalanceSnapshotsModule } from './balance-snapshots/balance-snapshots.mo
     TransactionsModule,
     SettingsModule,
     BalanceSnapshotsModule,
+    StakingRoundsModule,
   ],
   controllers: [],
   providers: [],
