@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { BalanceSnapshotsService } from './../src/balance-snapshots/balance-snapshots.service';
 
 describe('Transactions (e2e)', () => {
   let app: INestApplication<App>;
@@ -106,7 +107,7 @@ describe('Transactions (e2e)', () => {
   });
 
   it('should record daily balance snapshots', async () => {
-    const balanceSnapshotsService = app.get('BalanceSnapshotsService');
+    const balanceSnapshotsService = app.get(BalanceSnapshotsService);
     
     await balanceSnapshotsService.recordDailyBalances();
 
