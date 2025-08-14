@@ -1,7 +1,9 @@
-import { IsDecimal, IsPositive } from 'class-validator';
+import { IsNumber, IsPositive } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class SetProfitRateDto {
-  @IsDecimal({ decimal_digits: '1,2' })
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
   profitRate: number;
 }

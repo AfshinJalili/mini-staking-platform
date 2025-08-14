@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module';
 import { BalanceSnapshotsService } from './../src/balance-snapshots/balance-snapshots.service';
 import { StakingRoundsService } from './../src/staking-rounds/staking-rounds.service';
@@ -139,19 +140,22 @@ describe('Transactions (e2e)', () => {
     expect(Array.isArray(roundsResponse.body)).toBe(true);
     expect(roundsResponse.body.length).toBeGreaterThan(0);
 
-    const round = roundsResponse.body.find(r => r.status === 'open');
-    if (round) {
-      round.status = 'closed';
-      await stakingRoundsService.closeLastMonthRound();
+    const openRound = roundsResponse.body.find(r => r.status === 'open');
+    if (openRound) {
+      const dataSource = app.get(DataSource);
+      await dataSource.query(
+        'UPDATE staking_round SET status = $1 WHERE id = $2',
+        ['closed', openRound.id]
+      );
 
       await request(app.getHttpServer())
-        .post(`/api/staking-rounds/${round.id}/profit-rate`)
+        .post(`/api/staking-rounds/${openRound.id}/profit-rate`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ profitRate: 2.5 })
         .expect(201);
 
       const profitsResponse = await request(app.getHttpServer())
-        .get(`/api/staking-rounds/${round.id}/profits`)
+        .get(`/api/staking-rounds/${openRound.id}/profits`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
