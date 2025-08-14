@@ -37,7 +37,32 @@ pnpm run start:dev
 
 ### Docker Development
 ```bash
-docker compose -f docker-compose.dev.yml --env-file .env.dev up --build
+# Start development environment
+npm run dev:setup
+
+# View logs
+npm run docker:logs
+
+# Restart app only
+npm run docker:restart
+
+# Stop everything
+npm run dev:clean
+```
+
+### Testing
+```bash
+# Run e2e tests against Docker containers
+npm run dev:test
+
+# Run tests and clean up data after
+npm run dev:test:clean
+
+# Manual Docker commands
+npm run docker:dev              # Start with logs
+npm run docker:dev:detached     # Start in background
+npm run docker:test:e2e         # Run tests against containers
+npm run docker:test:clean       # Clean test data and containers
 ```
 
 ## API Endpoints

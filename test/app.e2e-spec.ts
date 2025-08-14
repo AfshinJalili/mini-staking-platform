@@ -23,13 +23,15 @@ describe('Transactions (e2e)', () => {
     app.setGlobalPrefix('api');
     await app.init();
 
+    const testEmail = `testuser${Date.now()}@test.com`;
+    
     const userResponse = await request(app.getHttpServer())
       .post('/api/auth/user/register')
-      .send({ email: 'testuser@test.com', password: 'password123' });
+      .send({ email: testEmail, password: 'password123' });
 
     const userLoginResponse = await request(app.getHttpServer())
       .post('/api/auth/user/login')
-      .send({ email: 'testuser@test.com', password: 'password123' });
+      .send({ email: testEmail, password: 'password123' });
 
     userToken = userLoginResponse.body.access_token;
 

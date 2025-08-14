@@ -26,8 +26,10 @@
     "docker:test:setup": "docker compose -f docker-compose.dev.yml up -d --build && node scripts/wait-for-db.js",
     "docker:test:e2e": "npm run docker:test:setup && DATABASE_URL=postgresql://devuser:devpass@localhost:5432/devdb JWT_SECRET=this-is-a-very-secure-development-jwt-secret-key-32-chars ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=admin123456 npm run test:e2e",
     "docker:test:teardown": "docker compose -f docker-compose.dev.yml down",
+    "docker:test:clean": "docker compose -f docker-compose.dev.yml down -v",
     "dev:setup": "npm run docker:dev:detached",
     "dev:test": "npm run docker:test:e2e",
+    "dev:test:clean": "npm run docker:test:e2e && npm run docker:test:clean",
     "dev:clean": "npm run docker:down"
   },
   "dependencies": {
