@@ -108,7 +108,7 @@ describe('Transactions (e2e)', () => {
 
   it('should record daily balance snapshots', async () => {
     const balanceSnapshotsService = app.get(BalanceSnapshotsService);
-    
+
     await balanceSnapshotsService.recordDailyBalances();
 
     const response = await request(app.getHttpServer())

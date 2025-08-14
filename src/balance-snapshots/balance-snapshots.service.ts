@@ -19,23 +19,37 @@ export class BalanceSnapshotsService {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
 
-    const users = await this.usersRepository.find();
+    const batchSize = 100;
+    let offset = 0;
 
-    for (const user of users) {
-      const existingSnapshot = await this.balanceSnapshotsRepository.findOne({
-        where: {
-          user: { id: user.id },
-          snapshotDate: today,
-        },
+    while (true) {
+      const users = await this.usersRepository.find({
+        skip: offset,
+        take: batchSize,
       });
 
-      if (!existingSnapshot) {
-        await this.balanceSnapshotsRepository.save({
-          user,
-          balanceCents: user.balanceCents,
-          snapshotDate: today,
-        });
+      if (users.length === 0) {
+        break;
       }
+
+      for (const user of users) {
+        const existingSnapshot = await this.balanceSnapshotsRepository.findOne({
+          where: {
+            user: { id: user.id },
+            snapshotDate: today,
+          },
+        });
+
+        if (!existingSnapshot) {
+          await this.balanceSnapshotsRepository.save({
+            user,
+            balanceCents: user.balanceCents,
+            snapshotDate: today,
+          });
+        }
+      }
+
+      offset += batchSize;
     }
   }
 
