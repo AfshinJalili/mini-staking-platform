@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Between } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 import { BalanceSnapshot } from './balance-snapshot.entity';
 import { User } from '../users/user.entity';
@@ -37,5 +37,31 @@ export class BalanceSnapshotsService {
         });
       }
     }
+  }
+
+  async getSnapshots(
+    userId?: string,
+    dateFrom?: string,
+    dateTo?: string,
+  ): Promise<BalanceSnapshot[]> {
+    const where: any = {};
+
+    if (userId) {
+      where.user = { id: userId };
+    }
+
+    if (dateFrom && dateTo) {
+      where.snapshotDate = Between(new Date(dateFrom), new Date(dateTo));
+    } else if (dateFrom) {
+      where.snapshotDate = Between(new Date(dateFrom), new Date());
+    } else if (dateTo) {
+      where.snapshotDate = Between(new Date('1970-01-01'), new Date(dateTo));
+    }
+
+    return this.balanceSnapshotsRepository.find({
+      where,
+      relations: ['user'],
+      order: { snapshotDate: 'DESC' },
+    });
   }
 }
