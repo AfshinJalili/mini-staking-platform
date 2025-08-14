@@ -30,7 +30,7 @@ export class AppModule implements OnModuleInit {
   constructor(
     private adminsService: AdminsService,
     private configService: AppConfigService,
-  ) {}
+  ) { }
 
   async onModuleInit() {
     await this.adminsService.ensureSeedAdmin(

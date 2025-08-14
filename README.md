@@ -4,14 +4,28 @@ Simple authentication system with User and Admin roles using NestJS, TypeORM, an
 
 ## Environment Variables
 
-Create a `.env` file with:
+Create a `.env` file with the following **required** variables (validated on startup):
 
 ```
 DATABASE_URL=postgresql://username:password@localhost:5432/mini_staking_platform
-JWT_SECRET=your-secret-key-here-change-in-production
+JWT_SECRET=your-secret-key-here-change-in-production-minimum-32-chars
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=admin123456
 ```
+
+**Optional variables:**
+```
+PORT=3000
+NODE_ENV=development
+```
+
+**Validation Rules:**
+- `DATABASE_URL`: Must be a valid PostgreSQL URI
+- `JWT_SECRET`: Minimum 32 characters
+- `ADMIN_EMAIL`: Must be a valid email address
+- `ADMIN_PASSWORD`: Minimum 6 characters
+- `PORT`: Must be a valid port number (defaults to 3000)
+- `NODE_ENV`: Must be development, production, or test (defaults to development)
 
 ## Start Instructions
 
