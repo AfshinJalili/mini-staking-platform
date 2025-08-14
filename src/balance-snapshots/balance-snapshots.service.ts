@@ -1,56 +1,41 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Between } from 'typeorm';
+import { Repository, Between, DataSource } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 import { BalanceSnapshot } from './balance-snapshot.entity';
-import { User } from '../users/user.entity';
 
 @Injectable()
 export class BalanceSnapshotsService {
   constructor(
     @InjectRepository(BalanceSnapshot)
     private balanceSnapshotsRepository: Repository<BalanceSnapshot>,
-    @InjectRepository(User)
-    private usersRepository: Repository<User>,
+    private dataSource: DataSource,
   ) {}
 
   @Cron('0 0 * * *')
   async recordDailyBalances(): Promise<void> {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
+    const todayString = today.toISOString().split('T')[0];
 
-    const batchSize = 100;
-    let offset = 0;
-
-    while (true) {
-      const users = await this.usersRepository.find({
-        skip: offset,
-        take: batchSize,
-      });
-
-      if (users.length === 0) {
-        break;
-      }
-
-      for (const user of users) {
-        const existingSnapshot = await this.balanceSnapshotsRepository.findOne({
-          where: {
-            user: { id: user.id },
-            snapshotDate: today,
-          },
-        });
-
-        if (!existingSnapshot) {
-          await this.balanceSnapshotsRepository.save({
-            user,
-            balanceCents: user.balanceCents,
-            snapshotDate: today,
-          });
-        }
-      }
-
-      offset += batchSize;
-    }
+    await this.dataSource.query(
+      `
+      INSERT INTO balance_snapshot (id, "userId", "balanceCents", "snapshotDate", "createdAt")
+      SELECT 
+        gen_random_uuid() as id,
+        u.id as "userId",
+        u."balanceCents",
+        $1::date as "snapshotDate",
+        NOW() as "createdAt"
+      FROM "user" u
+      WHERE NOT EXISTS (
+        SELECT 1 FROM balance_snapshot bs 
+        WHERE bs."userId" = u.id 
+        AND bs."snapshotDate" = $1::date
+      )
+    `,
+      [todayString],
+    );
   }
 
   async getSnapshots(
