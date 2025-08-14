@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, Between } from 'typeorm';
+import { Cron } from '@nestjs/schedule';
 import { StakingRound, StakingRoundStatus } from './staking-round.entity';
 import { ProfitRecord } from './profit-record.entity';
 import { BalanceSnapshot } from '../balance-snapshots/balance-snapshot.entity';
@@ -20,6 +21,7 @@ export class StakingRoundsService {
     private dataSource: DataSource,
   ) {}
 
+  @Cron('0 0 * * *')
   async ensureCurrentRound(): Promise<void> {
     const now = new Date();
     const currentMonth = now.getUTCMonth();
@@ -44,6 +46,7 @@ export class StakingRoundsService {
     }
   }
 
+  @Cron('0 0 1 * *')
   async closeLastMonthRound(): Promise<void> {
     const now = new Date();
     const lastMonth = now.getUTCMonth() - 1;
