@@ -7,6 +7,7 @@ import { JwtStrategy } from './jwt.strategy';
 import { UsersModule } from '../users/users.module';
 import { AdminsModule } from '../admins/admins.module';
 import { AppConfigService } from '../config/config.service';
+import { AppConfigModule } from '../config/config.module';
 
 @Module({
   imports: [
