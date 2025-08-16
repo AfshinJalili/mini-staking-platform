@@ -7,7 +7,7 @@ import { AppModule } from './../src/app.module';
 import { BalanceSnapshotsService } from './../src/balance-snapshots/balance-snapshots.service';
 import { StakingRoundsService } from './../src/staking-rounds/staking-rounds.service';
 
-describe('Transactions (e2e)', () => {
+describe('Mini Staking Platform (e2e)', () => {
   let app: INestApplication<App>;
   let userToken: string;
   let adminToken: string;
@@ -140,12 +140,12 @@ describe('Transactions (e2e)', () => {
     expect(Array.isArray(roundsResponse.body)).toBe(true);
     expect(roundsResponse.body.length).toBeGreaterThan(0);
 
-    const openRound = roundsResponse.body.find(r => r.status === 'open');
+    const openRound = roundsResponse.body.find((r) => r.status === 'open');
     if (openRound) {
       const dataSource = app.get(DataSource);
       await dataSource.query(
         'UPDATE staking_round SET status = $1 WHERE id = $2',
-        ['closed', openRound.id]
+        ['closed', openRound.id],
       );
 
       await request(app.getHttpServer())
