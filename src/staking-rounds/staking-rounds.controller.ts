@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Param, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AdminJwtAuthGuard } from '../auth/admin-jwt-auth.guard';
 import { StakingRoundsService } from './staking-rounds.service';
@@ -20,7 +28,7 @@ export class StakingRoundsController {
   @Post(':id/profit-rate')
   @ApiOperation({ summary: 'Set profit rate for staking round' })
   async setProfitRate(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() setProfitRateDto: SetProfitRateDto,
   ) {
     await this.stakingRoundsService.setProfitRate(
@@ -32,7 +40,7 @@ export class StakingRoundsController {
 
   @Get(':id/profits')
   @ApiOperation({ summary: 'Get profit records for staking round' })
-  async getProfits(@Param('id') id: string) {
+  async getProfits(@Param('id', ParseUUIDPipe) id: string) {
     return this.stakingRoundsService.getProfitRecords(id);
   }
 }
