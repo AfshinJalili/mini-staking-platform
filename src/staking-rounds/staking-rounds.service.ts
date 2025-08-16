@@ -81,54 +81,60 @@ export class StakingRoundsService {
   }
 
   async calculateAndDistributeProfits(roundId: string): Promise<void> {
-    return await this.dataSource.transaction(async (manager) => {
-      const round = await manager.findOne(StakingRound, {
-        where: { id: roundId },
-      });
+    try {
+      return this.dataSource.transaction(async (manager) => {
+        const round = await manager.findOne(StakingRound, {
+          where: { id: roundId },
+        });
 
-      if (!round || !round.profitRate) {
-        throw new Error('Round not found or profit rate not set');
-      }
+        if (!round || !round.profitRate) {
+          throw new Error('Round not found or profit rate not set');
+        }
 
-      await manager.query(
-        `
-      WITH user_avg_balances AS (
-        SELECT
-          bs."userId",
-          AVG(bs."balanceCents")::int as avg_balance_cents
-        FROM balance_snapshot bs
-        WHERE bs."snapshotDate" BETWEEN $1 AND $2
-        GROUP BY bs."userId"
-        HAVING COUNT(*) > 0
-      ),
-      profit_inserts AS (
-        INSERT INTO profit_record (id, "userId", "roundId", "averageBalanceCents", "profitRate", "profitAmountCents", "createdAt")
-        SELECT
-          gen_random_uuid(),
-          uab."userId",
-          $3,
-          uab.avg_balance_cents,
-          $4,
-          FLOOR(uab.avg_balance_cents * $4 / 100)::int,
-          NOW()
-        FROM user_avg_balances uab
-        WHERE NOT EXISTS (
-          SELECT 1 FROM profit_record pr
-          WHERE pr."userId" = uab."userId" AND pr."roundId" = $3
+        await manager.query(
+          `
+        WITH user_avg_balances AS (
+          SELECT
+            bs."userId",
+            AVG(bs."balanceCents")::int as avg_balance_cents
+          FROM balance_snapshot bs
+          WHERE bs."snapshotDate" BETWEEN $1 AND $2
+          GROUP BY bs."userId"
+          HAVING COUNT(*) > 0
+        ),
+        profit_inserts AS (
+          INSERT INTO profit_record (id, "userId", "roundId", "averageBalanceCents", "profitRate", "profitAmountCents", "createdAt")
+          SELECT
+            gen_random_uuid(),
+            uab."userId",
+            $3,
+            uab.avg_balance_cents,
+            $4,
+            FLOOR(uab.avg_balance_cents * $4 / 100)::int,
+            NOW()
+          FROM user_avg_balances uab
+          WHERE NOT EXISTS (
+            SELECT 1 FROM profit_record pr
+            WHERE pr."userId" = uab."userId" AND pr."roundId" = $3
+          )
+          RETURNING "userId", "profitAmountCents"
         )
-        RETURNING "userId", "profitAmountCents"
-      )
-      UPDATE "user" 
-      SET "balanceCents" = "balanceCents" + pi."profitAmountCents"
-      FROM profit_inserts pi
-      WHERE "user".id = pi."userId"
-      `,
-        [round.startDate, round.endDate, roundId, round.profitRate],
-      );
+        UPDATE "user" 
+        SET "balanceCents" = "balanceCents" + pi."profitAmountCents"
+        FROM profit_inserts pi
+        WHERE "user".id = pi."userId"
+        `,
+          [round.startDate, round.endDate, roundId, round.profitRate],
+        );
 
-      round.status = StakingRoundStatus.PROCESSED;
-      await manager.save(StakingRound, round);
-    });
+        round.status = StakingRoundStatus.PROCESSED;
+        await manager.save(StakingRound, round);
+      });
+    } catch (error: any) {
+      throw new Error(
+        `Failed to calculate and distribute profits for round ${roundId}: ${error.message}`,
+      );
+    }
   }
 
   async getAllRounds(): Promise<StakingRound[]> {

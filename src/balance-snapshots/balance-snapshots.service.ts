@@ -14,28 +14,34 @@ export class BalanceSnapshotsService {
 
   @Cron('0 0 * * *')
   async recordDailyBalances(): Promise<void> {
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const todayString = today.toISOString().split('T')[0];
+    try {
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      const todayString = today.toISOString().split('T')[0];
 
-    await this.dataSource.query(
-      `
-      INSERT INTO balance_snapshot (id, "userId", "balanceCents", "snapshotDate", "createdAt")
-      SELECT 
-        gen_random_uuid() as id,
-        u.id as "userId",
-        u."balanceCents",
-        $1::date as "snapshotDate",
-        NOW() as "createdAt"
-      FROM "user" u
-      WHERE NOT EXISTS (
-        SELECT 1 FROM balance_snapshot bs 
-        WHERE bs."userId" = u.id 
-        AND bs."snapshotDate" = $1::date
-      )
-    `,
-      [todayString],
-    );
+      await this.dataSource.query(
+        `
+        INSERT INTO balance_snapshot (id, "userId", "balanceCents", "snapshotDate", "createdAt")
+        SELECT 
+          gen_random_uuid() as id,
+          u.id as "userId",
+          u."balanceCents",
+          $1::date as "snapshotDate",
+          NOW() as "createdAt"
+        FROM "user" u
+        WHERE NOT EXISTS (
+          SELECT 1 FROM balance_snapshot bs 
+          WHERE bs."userId" = u.id 
+          AND bs."snapshotDate" = $1::date
+        )
+      `,
+        [todayString],
+      );
+    } catch (error: any) {
+      throw new Error(
+        `Failed to record daily balances for date ${new Date().toISOString().split('T')[0]}: ${error.message}`,
+      );
+    }
   }
 
   async getSnapshots(
