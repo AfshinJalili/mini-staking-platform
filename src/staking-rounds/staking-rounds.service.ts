@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, Between } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 import { StakingRound, StakingRoundStatus } from './staking-round.entity';
 import { ProfitRecord } from './profit-record.entity';
-import { BalanceSnapshot } from '../balance-snapshots/balance-snapshot.entity';
-import { User } from '../users/user.entity';
 
 @Injectable()
 export class StakingRoundsService {
@@ -14,10 +12,6 @@ export class StakingRoundsService {
     private stakingRoundsRepository: Repository<StakingRound>,
     @InjectRepository(ProfitRecord)
     private profitRecordsRepository: Repository<ProfitRecord>,
-    @InjectRepository(BalanceSnapshot)
-    private balanceSnapshotsRepository: Repository<BalanceSnapshot>,
-    @InjectRepository(User)
-    private usersRepository: Repository<User>,
     private dataSource: DataSource,
   ) {}
 
@@ -50,7 +44,8 @@ export class StakingRoundsService {
   async closeLastMonthRound(): Promise<void> {
     const now = new Date();
     const lastMonth = now.getUTCMonth() - 1;
-    const year = lastMonth < 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+    const year =
+      lastMonth < 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
     const month = lastMonth < 0 ? 11 : lastMonth;
 
     const startDate = new Date(year, month, 1);
@@ -95,18 +90,20 @@ export class StakingRoundsService {
         throw new Error('Round not found or profit rate not set');
       }
 
-      const result = await manager.query(`
-        WITH user_avg_balances AS (
-          SELECT 
-            bs."userId",
-            AVG(bs."balanceCents")::int as avg_balance_cents
-          FROM balance_snapshot bs
-          WHERE bs."snapshotDate" BETWEEN $1 AND $2
-          GROUP BY bs."userId"
-          HAVING COUNT(*) > 0
-        )
+      await manager.query(
+        `
+      WITH user_avg_balances AS (
+        SELECT
+          bs."userId",
+          AVG(bs."balanceCents")::int as avg_balance_cents
+        FROM balance_snapshot bs
+        WHERE bs."snapshotDate" BETWEEN $1 AND $2
+        GROUP BY bs."userId"
+        HAVING COUNT(*) > 0
+      ),
+      profit_inserts AS (
         INSERT INTO profit_record (id, "userId", "roundId", "averageBalanceCents", "profitRate", "profitAmountCents", "createdAt")
-        SELECT 
+        SELECT
           gen_random_uuid(),
           uab."userId",
           $3,
@@ -116,20 +113,18 @@ export class StakingRoundsService {
           NOW()
         FROM user_avg_balances uab
         WHERE NOT EXISTS (
-          SELECT 1 FROM profit_record pr 
-          WHERE pr."userId" = uab."userId" 
-          AND pr."roundId" = $3
+          SELECT 1 FROM profit_record pr
+          WHERE pr."userId" = uab."userId" AND pr."roundId" = $3
         )
         RETURNING "userId", "profitAmountCents"
-      `, [round.startDate, round.endDate, roundId, round.profitRate]);
-
-      for (const profit of result) {
-        await manager.query(`
-          UPDATE "user" 
-          SET "balanceCents" = "balanceCents" + $1 
-          WHERE id = $2
-        `, [profit.profitAmountCents, profit.userId]);
-      }
+      )
+      UPDATE "user" 
+      SET "balanceCents" = "balanceCents" + pi."profitAmountCents"
+      FROM profit_inserts pi
+      WHERE "user".id = pi."userId"
+      `,
+        [round.startDate, round.endDate, roundId, round.profitRate],
+      );
 
       round.status = StakingRoundStatus.PROCESSED;
       await manager.save(StakingRound, round);
